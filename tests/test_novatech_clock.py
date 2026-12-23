@@ -80,6 +80,18 @@ class NovaTechClockTests(CompileTestCase):
             np.testing.assert_array_equal(values, np.array(freqs) * 10)
 
 
+class FixedPulseWidthTests(CompileTestCase):
+    shot = NovaTechClockTests.shot.replace("programming_scheme=", "pulse_width=2e-6, programming_scheme=")
+
+    def test_the_width_is_the_active_time_for_both_polarities(self):
+        self.compile_the_shot()
+        with h5py.File(self.run_file, 'r') as f:
+            program = f['devices/pb/PULSE_PROGRAM'][2:4]
+        np.testing.assert_array_equal((program['flags'] >> 21) & 1, [0, 1])
+        np.testing.assert_array_equal((program['flags'] >> 19) & 1, [1, 0])
+        self.assertAlmostEqual(program[0]['length'], 2000)
+
+
 class MixedClockTests(CompileTestCase):
     shot = NovaTechClockTests.shot.replace("'sync_nt', sync_line", "'sync_nt', ts")
 

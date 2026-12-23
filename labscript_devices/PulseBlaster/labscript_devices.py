@@ -156,7 +156,8 @@ class PulseBlasterBase(PseudoclockDevice):
             do not run it again, and BLACS reprograms the board with the front panel's
             values after the shot. BLACS reads the scheme from the connection table.
         pulse_width : str or float, optional
-            The high time of a clock tick: ``'symmetric'``, the default, makes it half
+            The active time of a clock tick, low for asynchronous NovaTech table
+            steps and high for rising-edge clocks. ``'symmetric'``, the default, makes it half
             the tick; ``'minimum'`` makes it the shortest possible, 0.5/`clock_limit`;
             a number is a fixed width in seconds, at least 0.5/`clock_limit`, which is
             rounded up to a multiple of half the `clock_resolution`. A fixed width
@@ -234,7 +235,7 @@ class PulseBlasterBase(PseudoclockDevice):
             quantised_pulse_width = 2*pulse_width/self.clock_resolution
             # Rounding first drops float error, so a width already a multiple stays one:
             quantised_pulse_width = int(np.ceil(round(quantised_pulse_width, 9)))
-            # This will be used as the high time of clock ticks:
+            # The pulse width is the active time, low on falling-edge clocks.
             pulse_width = quantised_pulse_width*self.clock_resolution/2
             # A tick lasts the pulse width plus the minimum low time, so a width above
             # the minimum lowers clock_limit.
@@ -405,7 +406,7 @@ class PulseBlasterBase(PseudoclockDevice):
                     high_time = instruction['step']/2
                 else:
                     high_time = self.pulse_width
-                # A high time over long_delay (~57 s for a 75 MHz core clock) is clipped
+                # A pulse width over long_delay (~57 s for a 75 MHz core clock) is clipped
                 # to it, so the requested symmetric or fixed pulse width is not honoured:
                 # honouring it would use more instructions.
                 high_time = min(high_time, self.long_delay)
