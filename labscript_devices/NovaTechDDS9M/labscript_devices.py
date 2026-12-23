@@ -119,6 +119,8 @@ class NovaTechDDS9M(IntermediateDevice):
             )
 
         self.update_mode = update_mode
+        # PulseBlaster clocks assert at the start of the tick in either mode.
+        self._clock_idle_high = update_mode == 'asynchronous'
         self.phase_mode = phase_mode
         self.synchronous_first_line_repeat = synchronous_first_line_repeat
 

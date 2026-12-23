@@ -333,21 +333,34 @@ class PulseBlasterBase(PseudoclockDevice):
         # Number of the hardware instruction being written, which an END_LOOP's data
         # gives as the LOOP to return to.
         j = 0
-        # We've delegated the initial two instructions off to BLACS, which
-        # can ensure continuity with the state of the front panel. Thus
-        # these two instructions don't actually do anything:
-        flags = [0]*self.n_flags
+        # BLACS replaces the two reserved rows with the front panel state. Their
+        # flags tell it which clocks must already be high before the first tick.
+        idle = [0] * self.n_flags
+        clock_levels = {}
+        for line in self.pseudoclock.child_devices:
+            if line == self._direct_output_clock_line:
+                continue
+            flag = self.get_flag_number(line.connection)
+            for child in line.child_devices:
+                level = int(getattr(child, '_clock_idle_high', False))
+                if clock_levels.setdefault(flag, level) != level:
+                    raise LabscriptError(
+                        f"{self.name} flag {flag} clocks devices on both rising and falling "
+                        "edges. Connect them to separate flags."
+                    )
+                idle[flag] = level
+
+        flagstring = ''.join(str(flag) for flag in idle)
         # An instruction's 'output_index' is the i its outputs' values come
         # from; these two have none:
         pb_inst.append({'output_index': None,
-                        'flags': ''.join([str(flag) for flag in flags]), 'instruction': 'STOP',
+                        'flags': flagstring, 'instruction': 'STOP',
                         'data': 0, 'delay': 10.0/self.clock_limit*1e9})
         pb_inst.append({'output_index': None,
-                        'flags': ''.join([str(flag) for flag in flags]), 'instruction': 'STOP',
+                        'flags': flagstring, 'instruction': 'STOP',
                         'data': 0, 'delay': 10.0/self.clock_limit*1e9})
         j += 2
 
-        flagstring = '0'*self.n_flags # So that this variable is still defined if the for loop has no iterations
         for k, instruction in enumerate(self.pseudoclock.clock):
             if instruction == 'WAIT':
                 # This is a wait instruction. Repeat the last instruction but with a 100ns delay and a WAIT op code:
@@ -359,7 +372,7 @@ class PulseBlasterBase(PseudoclockDevice):
                 j += 1
                 continue
 
-            flags = [0]*self.n_flags
+            flags = idle.copy()
 
             # This flag indicates whether we need a full clock tick, or are just updating an internal output
             only_internal = True
@@ -368,8 +381,8 @@ class PulseBlasterBase(PseudoclockDevice):
                     # advance i, the index of the internal clock line's outputs
                     i += 1
                 else:
-                    flag_index = int(clock_line.connection.split()[1])
-                    flags[flag_index] = 1
+                    flag_index = self.get_flag_number(clock_line.connection)
+                    flags[flag_index] = 1 - idle[flag_index]
                     only_internal = False
 
             for output in dig_outputs:
@@ -408,25 +421,25 @@ class PulseBlasterBase(PseudoclockDevice):
                     n_long_delays -= 1
                     remaining_low_time += self.long_delay
 
-                # The start of the loop. Clock edges are high:
+                # Assert the enabled clocks at the start of the loop:
                 pb_inst.append({'output_index': i,
                                 'flags': flagstring, 'instruction': 'LOOP',
                                 'data': instruction['reps'], 'delay': high_time*1e9})
 
                 for clock_line in instruction['enabled_clocks']:
                     if clock_line != self._direct_output_clock_line:
-                        flag_index = int(clock_line.connection.split()[1])
-                        flags[flag_index] = 0
+                        flag_index = self.get_flag_number(clock_line.connection)
+                        flags[flag_index] = idle[flag_index]
 
                 flagstring = ''.join([str(flag) for flag in flags])
 
-                # The long delay instruction, if any. Clock edges are low:
+                # The long delay instruction, if any. Clocks are idle:
                 if n_long_delays:
                     pb_inst.append({'output_index': i,
                                 'flags': flagstring, 'instruction': 'LONG_DELAY',
                                 'data': int(n_long_delays), 'delay': self.long_delay*1e9})
 
-                # Remaining low time. Clock edges are low:
+                # Remaining low time. Clocks are idle:
                 pb_inst.append({'output_index': i,
                                 'flags': flagstring, 'instruction': 'END_LOOP',
                                 'data': j, 'delay': remaining_low_time*1e9})
