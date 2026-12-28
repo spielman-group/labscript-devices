@@ -383,7 +383,7 @@ def GetAmpDesc(index, char_length):
         ctypes.c_int(index), ctypes.byref(name), ctypes.c_int(char_length)
     )
     check_status(result)
-    return str(name.value)
+    return name.value.decode('utf-8', errors='replace')
 
 def GetAmpMaxSpeed(index):
     """ This function will return the maximum available 
@@ -515,7 +515,7 @@ def GetControllerCardModel():
     controllerCardModel = ctypes.create_string_buffer(STR_BUFFER_SIZE)
     result = andor_solis.GetControllerCardModel(ctypes.byref(controllerCardModel))
     check_status(result)
-    return str(controllerCardModel.value)
+    return controllerCardModel.value.decode('utf-8', errors='replace')
 
 def GetCountConvertWavelengthRange(min_wave, max_wave):
     """ This function returns the valid wavelength range available 
@@ -729,7 +729,7 @@ def GetHeadModel():
     name = ctypes.create_string_buffer(STR_BUFFER_SIZE)
     result = andor_solis.GetHeadModel(ctypes.byref(name))
     check_status(result)
-    return str(name.value)
+    return name.value.decode('utf-8', errors='replace')
 
 
 @uint_winapi()

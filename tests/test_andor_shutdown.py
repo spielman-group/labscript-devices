@@ -18,7 +18,28 @@ from unittest import mock
 
 # The SDK module loads Andor's library when imported; a mock stands in for it.
 with mock.patch.object(ctypes.cdll, 'LoadLibrary'):
+    import labscript_devices.AndorSolis.andor_sdk.andor_solis as andor_solis
     import labscript_devices.AndorSolis.andor_sdk.andor_utils as andor_utils
+
+
+class SDKTextTests(unittest.TestCase):
+    def test_sdk_descriptions_return_text(self):
+        descriptions = (
+            ('GetAmpDesc', (0, 21), 1, b'EMCCD'),
+            ('GetControllerCardModel', (), 0, b'USB'),
+            ('GetHeadModel', (), 0, b'iXon'),
+        )
+        for name, args, buffer_index, text in descriptions:
+            with self.subTest(function=name):
+                # Each native function writes a NUL-terminated string to its buffer.
+                def read_description(*native_args):
+                    ctypes.memmove(native_args[buffer_index], text, len(text))
+                    return 20002
+
+                sdk = mock.Mock()
+                getattr(sdk, name).side_effect = read_description
+                with mock.patch.object(andor_solis, 'andor_solis', sdk):
+                    self.assertEqual(getattr(andor_solis, name)(*args), text.decode())
 
 
 class ShutdownTests(unittest.TestCase):

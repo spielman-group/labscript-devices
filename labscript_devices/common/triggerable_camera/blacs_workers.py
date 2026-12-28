@@ -17,7 +17,7 @@ from time import perf_counter
 from blacs.tab_base_classes import Worker
 import threading
 import numpy as np
-from labscript_utils import dedent
+from labscript_utils import dedent, ensure_str
 import labscript_utils.h5_lock
 import h5py
 import labscript_utils.properties
@@ -245,7 +245,7 @@ def write_images(image_group, images):
     datasets = {}
     for (name, frametype), imagelist in images.items():
         data = imagelist[0] if len(imagelist) == 1 else np.array(imagelist)
-        print(f"Saving frame(s) {name}/{frametype}.")
+        print(f"Saving frame(s) {ensure_str(name)}/{ensure_str(frametype)}.")
         group = image_group.require_group(name)
         dset = group.create_dataset(
             frametype, data=data, dtype='uint16', compression='gzip'

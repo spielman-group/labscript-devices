@@ -15,6 +15,7 @@ in object-plane micrometres, because a function that models a cloud in microns
 against a grid of pixel indices produces a perfectly reasonable-looking image of
 the wrong size.
 """
+import io
 import os
 import textwrap
 import threading
@@ -444,7 +445,9 @@ class SavedImageTests(DummyCameraTestCase):
     shot = ABSORPTION_SHOT
 
     def test_the_images_are_saved_where_a_real_camera_saves_them(self):
-        self.run_the_shot(optical_density=2.0)
+        with mock.patch('sys.stdout', new_callable=io.StringIO) as log:
+            self.run_the_shot(optical_density=2.0)
+        self.assertIn('Saving frame(s) absorption/atoms.', log.getvalue())
 
         with h5py.File(self.run_file, 'r') as f:
             group = f['images/camera/absorption']

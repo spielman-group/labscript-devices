@@ -84,7 +84,8 @@ class RFBlasterWorker(PseudoclockWorker):
                                                  'phase': group['TABLE_DATA'][f"phase{i}"][-1],
                                                  'gate': True
                                                 }
-                data = group[f'BINARY_CODE/DDS{i}'][()]
+                # Keep the fixed width of the stored program, including trailing zeros.
+                data = group[f'BINARY_CODE/DDS{i}'][...].tobytes()
                 form.add_file_content(f"pulse_ch{i}", f"output_ch{i}.bin", data)
 
         form.add_field("upload_and_run", "Upload and start")
