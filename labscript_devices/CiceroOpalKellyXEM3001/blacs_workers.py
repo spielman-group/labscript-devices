@@ -165,8 +165,8 @@ class CiceroOpalKellyXEM3001Worker(PseudoclockWorker):
             # This device measures the waits only if its own internal outputs are the wait
             # monitor's acquisition and timeout devices.
             dataset = hdf5_file['waits']
-            acquisition_device = dataset.attrs['wait_monitor_acquisition_device']
-            timeout_device = dataset.attrs['wait_monitor_timeout_device']
+            acquisition_device = ensure_str(dataset.attrs['wait_monitor_acquisition_device'])
+            timeout_device = ensure_str(dataset.attrs['wait_monitor_timeout_device'])
             if (
                 len(dataset) > 0
                 and acquisition_device == f'{device_name}_internal_wait_monitor_outputs'

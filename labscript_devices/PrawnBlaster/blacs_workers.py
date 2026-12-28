@@ -246,8 +246,8 @@ class PrawnBlasterWorker(PseudoclockWorker):
             self.is_master_pseudoclock = self.device_properties["is_master_pseudoclock"]
 
             dataset = hdf5_file["waits"]
-            acquisition_device = dataset.attrs["wait_monitor_acquisition_device"]
-            timeout_device = dataset.attrs["wait_monitor_timeout_device"]
+            acquisition_device = ensure_str(dataset.attrs["wait_monitor_acquisition_device"])
+            timeout_device = ensure_str(dataset.attrs["wait_monitor_timeout_device"])
             if (
                 len(dataset) > 0
                 and acquisition_device == f"{device_name}_internal_wait_monitor_outputs"

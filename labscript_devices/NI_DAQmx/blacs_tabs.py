@@ -12,7 +12,7 @@
 #####################################################################
 import labscript_utils.h5_lock
 import h5py
-from labscript_utils import dedent
+from labscript_utils import dedent, ensure_str
 from labscript_profile.legacy_files import warn_legacy_file
 
 from blacs.device_base_class import DeviceTab
@@ -134,12 +134,12 @@ class NI_DAQmxTab(DeviceTab):
 
         with h5py.File(connection_table.filepath, 'r') as f:
             waits = f['waits']
-            wait_acq_device = waits.attrs['wait_monitor_acquisition_device']
-            wait_acq_connection = waits.attrs['wait_monitor_acquisition_connection']
-            wait_timeout_device = waits.attrs['wait_monitor_timeout_device']
-            wait_timeout_connection = waits.attrs['wait_monitor_timeout_connection']
+            wait_acq_device = ensure_str(waits.attrs['wait_monitor_acquisition_device'])
+            wait_acq_connection = ensure_str(waits.attrs['wait_monitor_acquisition_connection'])
+            wait_timeout_device = ensure_str(waits.attrs['wait_monitor_timeout_device'])
+            wait_timeout_connection = ensure_str(waits.attrs['wait_monitor_timeout_connection'])
             try:
-                timeout_trigger_type = waits.attrs['wait_monitor_timeout_trigger_type']
+                timeout_trigger_type = ensure_str(waits.attrs['wait_monitor_timeout_trigger_type'])
             except KeyError:
                 timeout_trigger_type = 'rising'
 
